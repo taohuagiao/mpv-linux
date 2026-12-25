@@ -1,0 +1,17 @@
+# 安装/下载缓存
+.cache/
+*.part
+
+# mpv 生成的东西
+config/_cache/*
+!config/_cache/.gitkeep
+config/screenshots/
+*.log
+
+# 安装时填充的第三方资产（不进仓库）
+config/scripts/*
+!config/scripts/.gitkeep
+config/shaders/*
+!config/shaders/.gitkeep
+config/fonts/*
+!config/fonts/.gitkeep
