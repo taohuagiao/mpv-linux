@@ -56,7 +56,7 @@ cd ~/mpv-linux
 
 `install.sh` 会：
 
-1. 从 GitHub 下载固定版本的 `uosc`（release zip）、`thumb_engine`（raw 文件）、10 个着色器 → 缓存到 `.cache/`
+1. 从 GitHub 下载固定版本的 `uosc`（release zip）、`thumbfast`（单个 lua）、10 个着色器 → 缓存到 `.cache/`
 2. 把 `config/` 复制到 `~/.config/mpv`
 3. 写入 `.mpv-linux-install` 标记（记录备份路径）
 4. 自检：文件齐不齐、`input.conf` 引用的着色器是否存在、mpv 版本
@@ -117,11 +117,11 @@ mpv 你的视频.mkv                                      # 正常播放
 │   ├── input.conf         快捷键 + uosc 菜单项
 │   ├── script-opts/
 │   │   ├── uosc.conf      uosc 覆盖项（其余走默认）
-│   │   ├── thumb_engine.conf
+│   │   ├── thumbfast.conf
 │   │   ├── console.conf   控制台字号
 │   │   ├── stats.conf     I 键统计面板
 │   │   └── commands.conf  控制台历史
-│   ├── scripts/           ← 安装时填入 uosc / thumb_engine
+│   ├── scripts/           ← 安装时填入 uosc / thumbfast
 │   ├── shaders/           ← 安装时填入 10 个着色器
 │   ├── fonts/             ← 安装时填入 uosc 图标字体
 │   └── _cache/            着色器缓存 / ICC 缓存 / watch-later
@@ -136,7 +136,7 @@ mpv 你的视频.mkv                                      # 正常播放
 | 渲染后端 / 硬解 / HDR | `config/mpv.conf` 的「基础」「视频」段 |
 | 默认字体 | `config/mpv.conf` 的 `sub-font`（想复刻上游观感：`sudo dnf install lxgw-wenkai-mono-lite`，再填 `"LXGW WenKai Mono Lite"`） |
 | 控制栏按钮、进度条样式、配色 | `config/script-opts/uosc.conf` |
-| 缩略图速度/尺寸 | `config/script-opts/thumb_engine.conf` |
+| 缩略图尺寸/开关 | `config/script-opts/thumbfast.conf` |
 | 着色器档位 | `config/input.conf` 里 `Ctrl+<数字>` 那十几行 |
 | 去掉默认加载的 QCOM 着色器 | `config/mpv.conf` 里注释掉 `glsl-shaders-append` |
 | 换一整套上游配置 | 换 [mpv_PlayKit](https://github.com/hooke007/mpv_PlayKit) 的 `scripts/`、`shaders/`，再按大小须知改 conf |
@@ -146,7 +146,7 @@ mpv 你的视频.mkv                                      # 正常播放
 ## 常见问题
 
 **缩略图不出现**
-看控制台（`` ` ``）有没有 `thumb_engine` 报错。检查 `script-opts/thumb_engine.conf` 里 `min_duration=30`（小于 30 秒的片段不生成）；`backend=ffmpeg` 时确认 PATH 里有 `ffmpeg`。
+看控制台（`` ` ``）有没有 `thumbfast` 报错。缩略图靠外部 `mpv` 进程生成，确认 `mpv` 在 PATH 里（`thumbfast.conf` 的 `mpv_path=mpv`）；`hidden=yes` 的窗口/无窗口环境下缩略图不会出现，这是正常的。
 
 **界面没出现（还是 mpv 原生 OSC）**
 `mpv.conf` 里 `osc = no` 是否生效、`~/.config/mpv/scripts/uosc/main.lua` 是否存在。
@@ -164,12 +164,12 @@ mpv 版本太旧。`mpv --version` 看下，低于 0.38 建议换源或自己编
 `mpv.conf` 里把 `target-colorspace-hint = yes` 放开（需 mpv ≥ 0.40 且 Wayland 会话）。
 
 **想加回上游的扩展脚本**
-把上游 `portable_config/scripts/uosc_addons/` 拷到 `~/.config/mpv/scripts/`，再对应补 `input.conf` 的绑定即可；`script-opts` 的键名参考上游 `script-opts.conf`。注意 `uosc_addons` 依赖 `thumb_engine`（本项目已装）和上游对 uosc 的少量改动，可能有兼容性问题。
+把上游 `portable_config/scripts/uosc_addons/` 拷到 `~/.config/mpv/scripts/`，再对应补 `input.conf` 的绑定即可；`script-opts` 的键名参考上游 `script-opts.conf`。注意 `uosc_addons` 依赖 hooke007 自己的 `thumb_engine`（本项目用的是上游 `thumbfast`）：要启用它需把 `scripts/thumbfast/thumbfast.lua` 换成上游 `portable_config/scripts/thumb_engine/`，并把 uosc 也换成他的 fork，否则批量缩略图相关菜单不会响应。
 
 ## 与上游的关系 / 许可
 
 - 本仓库**只含**自己写的 conf、脚本、文档：MIT（见 `LICENSE`）
-- `uosc`（LGPL-2.1）与 `thumb_engine`（衍生自 thumbfast，MPL-2.0）、着色器由 `install.sh` **安装时**从上游拉取，不在本仓库内再分发
+- `uosc`（LGPL-2.1）、`thumbfast`（MPL-2.0）、着色器由 `install.sh` **安装时**从上游拉取，不在本仓库内再分发
 - 上游 `mpv_PlayKit` 的自写文件为 UNLICENSED，所以这里没有直接搬运，只参考了参数组合方式
 - 细节见 `THIRD-PARTY.md`
 

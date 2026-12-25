@@ -2,7 +2,7 @@
 # =====================================================================
 #  mpv-linux installer
 #  把本仓库的 config/ 安装到 ~/.config/mpv，并从上游拉取第三方组件
-#  （uosc / thumb_engine / 着色器）。第三方组件不在本仓库内再分发。
+#  （uosc / thumbfast / 着色器）。第三方组件不在本仓库内再分发。
 #
 #  用法： ./install.sh [选项]
 # =====================================================================
@@ -13,10 +13,9 @@ VERSION="1.0.0"
 
 # 上游：版本锁定在这里，升级只改这几行
 UOSC_TAG="5.13.0"                       # https://github.com/tomasklaen/uosc
+THUMBFAST_SHA="330d25ff55c749046051370a2afe5cd045e8f9fe"   # https://github.com/po5/thumbfast（无 tag，用 commit 锁定）
 UPSTREAM_REPO="hooke007/mpv_PlayKit"    # https://github.com/hooke007/mpv_PlayKit
 UPSTREAM_REF="main"                     # 可改成 commit sha 以完全锁定（推荐长期使用）
-
-THUMB_FILES=(main.lua process.lua helper.lua batch.lua winapi.lua)
 
 SHADER_FILES=(
   "QCOM/QCOM_SGEDS_ms_RT.glsl"
@@ -137,14 +136,30 @@ do_uninstall() {
   if [[ ! -e "$marker" ]]; then
     die "在 $CONFIG_DIR 里没找到 $MARKER，这里可能不是本脚本安装的，已中止（不动任何文件）。"
   fi
-  local backup; backup="$(sed -n 's/^backup=//p' "$marker" | head -1)"
+  local backup partial
+  backup="$(sed -n 's/^backup=//p' "$marker" | head -1)"
+  partial="$(sed -n 's/^backup_partial=//p' "$marker" | head -1)"
   log "卸载 $CONFIG_DIR"
-  run rm -rf -- "$CONFIG_DIR"
-  if [[ -n "$backup" && -d "$backup" ]]; then
-    log "恢复安装前的备份: $backup"
-    run mv -- "$backup" "$CONFIG_DIR"
-  else
+
+  if [[ -z "$backup" || ! -d "$backup" ]]; then
+    run rm -rf -- "$CONFIG_DIR"
     note "无备份可恢复"
+    log "完成。"
+    return 0
+  fi
+
+  if [[ "$partial" == yes ]]; then
+    # 重装场景：备份里只有 conf，把装进来的资产删掉，再把 conf 还原进去
+    run rm -rf -- "$CONFIG_DIR/scripts" "$CONFIG_DIR/shaders" "$CONFIG_DIR/fonts" \
+                  "$CONFIG_DIR/_cache" "$CONFIG_DIR/script-opts"
+    run rm -f -- "$CONFIG_DIR/mpv.conf" "$CONFIG_DIR/input.conf" "$CONFIG_DIR/$MARKER"
+    log "恢复安装前的 conf: $backup"
+    run cp -a "$backup/." "$CONFIG_DIR/"
+    run rm -rf -- "$backup"
+  else
+    log "恢复安装前的备份: $backup"
+    run rm -rf -- "$CONFIG_DIR"
+    run mv -- "$backup" "$CONFIG_DIR"
   fi
   log "完成。"
 }
@@ -170,12 +185,9 @@ fetch_assets() {
   download "https://github.com/tomasklaen/uosc/releases/download/$UOSC_TAG/uosc.zip" "$uz" || return 1
   download "https://github.com/tomasklaen/uosc/releases/download/$UOSC_TAG/uosc.conf" "$uconf" || true
 
-  # --- thumb_engine：上游 raw 文件 ---
-  local f
-  for f in "${THUMB_FILES[@]}"; do
-    download "https://raw.githubusercontent.com/$UPSTREAM_REPO/$UPSTREAM_REF/portable_config/scripts/thumb_engine/$f" \
-             "$out/thumb_engine/$f" || return 1
-  done
+  # --- thumbfast：单个 lua，目录名必须叫 thumbfast（uosc 按这个名字发 script-message）---
+  download "https://raw.githubusercontent.com/po5/thumbfast/$THUMBFAST_SHA/thumbfast.lua" \
+           "$out/thumbfast/thumbfast.lua" || return 1
 
   # --- 着色器子集 ---
   local s
@@ -210,13 +222,12 @@ install_assets() {
   fi
   note "uosc 官方默认配置留档在 $out/uosc-$UOSC_TAG.conf（本仓库的 script-opts/uosc.conf 只覆盖必要项）"
 
-  # thumb_engine
-  log "安装 thumb_engine 到 $CONFIG_DIR/scripts/thumb_engine"
-  run mkdir -p "$CONFIG_DIR/scripts/thumb_engine"
-  local f
-  for f in "${THUMB_FILES[@]}"; do
-    run cp -f "$out/thumb_engine/$f" "$CONFIG_DIR/scripts/thumb_engine/$f"
-  done
+  # thumbfast
+  log "安装 thumbfast 到 $CONFIG_DIR/scripts/thumbfast"
+  run rm -rf -- "$CONFIG_DIR/scripts/thumbfast" "$CONFIG_DIR/scripts/thumb_engine"
+  run mkdir -p "$CONFIG_DIR/scripts/thumbfast"
+  # mpv 要求目录型脚本的入口文件必须叫 main.lua
+  run cp -f "$out/thumbfast/thumbfast.lua" "$CONFIG_DIR/scripts/thumbfast/main.lua"
 
   # shaders
   log "安装 ${#SHADER_FILES[@]} 个着色器到 $CONFIG_DIR/shaders"
@@ -232,12 +243,19 @@ install_config() {
   log "安装配置到 $CONFIG_DIR"
 
   # 备份旧配置
-  if [[ -d "$CONFIG_DIR" && -n "$(ls -A "$CONFIG_DIR" 2>/dev/null | grep -vx "$MARKER" || true)" ]]; then
-    local backup="${CONFIG_DIR}.bak-$(date +%Y%m%d-%H%M%S)"
-    log "发现已有配置，备份为 $backup"
+  local backup="" partial="no"
+  if [[ -f "$CONFIG_DIR/$MARKER" ]]; then
+    # 已由本脚本装过：只匀一份可能被用户改过的 conf，不重复存 8.9MB 的着色器/脚本
+    backup="${CONFIG_DIR}.bak-$(date +%Y%m%d-%H%M%S)"
+    partial="yes"
+    log "检测到本脚本已安装过，备份 conf 到 $backup"
+    run mkdir -p "$backup"
+    run cp -a "$CONFIG_DIR/mpv.conf" "$CONFIG_DIR/input.conf" "$backup"/
+    run cp -a "$CONFIG_DIR/script-opts" "$backup"/
+  elif [[ -d "$CONFIG_DIR" && -n "$(ls -A "$CONFIG_DIR" 2>/dev/null)" ]]; then
+    backup="${CONFIG_DIR}.bak-$(date +%Y%m%d-%H%M%S)"
+    log "发现已有配置（非本脚本安装），整体备份为 $backup"
     run mv -- "$CONFIG_DIR" "$backup"
-  else
-    local backup=""
   fi
 
   run mkdir -p "$CONFIG_DIR"
@@ -264,6 +282,7 @@ install_config() {
       printf 'version=%s\n' "$VERSION"
       printf 'installed=%s\n' "$(date -Iseconds)"
       printf 'backup=%s\n' "${backup:-}"
+      printf 'backup_partial=%s\n' "$partial"
       printf 'uosc=%s\n' "$UOSC_TAG"
       printf 'upstream=%s@%s\n' "$UPSTREAM_REPO" "$UPSTREAM_REF"
     } > "$CONFIG_DIR/$MARKER"
@@ -277,9 +296,9 @@ self_check() {
   [[ -f "$c/mpv.conf" ]]                             || err "缺少 mpv.conf"
   [[ -f "$c/input.conf" ]]                           || err "缺少 input.conf"
   [[ -f "$c/script-opts/uosc.conf" ]]                || err "缺少 script-opts/uosc.conf"
-  [[ -f "$c/script-opts/thumb_engine.conf" ]]        || err "缺少 script-opts/thumb_engine.conf"
+  [[ -f "$c/script-opts/thumbfast.conf" ]]         || err "缺少 script-opts/thumbfast.conf"
   [[ -f "$c/scripts/uosc/main.lua" ]]                || err "缺少 scripts/uosc/main.lua（uosc 未装好）"
-  [[ -f "$c/scripts/thumb_engine/main.lua" ]]        || err "缺少 scripts/thumb_engine/main.lua"
+  [[ -f "$c/scripts/thumbfast/main.lua" ]]           || err "缺少 scripts/thumbfast/main.lua"
   [[ -d "$c/shaders/QCOM" ]]                         || err "缺少 shaders/QCOM（默认着色器）"
 
   # input.conf 里引用的着色器文件必须都存在

@@ -6,7 +6,7 @@
 | 组件 | 来源 | 协议 | 本仓库如何取用 |
 |---|---|---|---|
 | **uosc** | https://github.com/tomasklaen/uosc （固定 tag，见 `install.sh` 里的 `UOSC_TAG`） | LGPL-2.1 | 下载官方 release 的 `uosc.zip`，解压到 `scripts/uosc`；只保留 `bin/ziggy-linux` |
-| **thumb_engine** | https://github.com/hooke007/mpv_PlayKit （`portable_config/scripts/thumb_engine`） | 衍生自 [thumbfast](https://github.com/po5/thumbfast)（MPL-2.0），文件级 copyleft | 逐个 `raw` 下载 5 个 `.lua` 到 `scripts/thumb_engine` |
+| **thumbfast** | https://github.com/po5/thumbfast （固定 commit，见 `install.sh` 里的 `THUMBFAST_SHA`） | MPL-2.0 | `raw` 下载单个 `thumbfast.lua` 到 `scripts/thumbfast/main.lua`（目录名固定调用 thumbfast，入口必须叫 main.lua） |
 | **着色器**（QCOM / AMD FSR·CAS / Anime4K / Ani(ArtCNN) / FSRCNNX / EDI / Adaptive_sharpen） | 同上，`portable_config/shaders/` | 各自文件头声明的协议（多数为 MIT / CC BY-NC，以文件内声明为准） | 逐个 `raw` 下载到 `shaders/`，没有改动 |
 | **配置思路与参数取值** | 同上，`portable_config/mpv.conf`、`input.conf`、`script-opts.conf` | 上游仓库 `LICENSE.MD` 声明：未列出的文件默认 **UNLICENSED** | **未搬运**。本仓库的 conf 是针对 Linux 重新编写/精简的独立文本，仅参考其参数组合；引用来源见下方 |
 
@@ -28,4 +28,4 @@
 - mpv_PlayKit Wiki：https://github.com/hooke007/mpv_PlayKit/wiki
 - 新整合包快速说明：https://github.com/hooke007/mpv_PlayKit/discussions/194
 - uosc 文档：https://github.com/tomasklaen/uosc#readme
-- thumb_engine 说明：https://github.com/hooke007/mpv_PlayKit/discussions/668
+- thumbfast：https://github.com/po5/thumbfast
