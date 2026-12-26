@@ -56,7 +56,8 @@ curl -fsSL https://raw.githubusercontent.com/taohuagiao/mpv-linux/main/get.sh | 
 ```
 
 会下载 GitHub Release 离线整包（内含 uosc / thumbfast / 10 个着色器），无需 `git clone`，不需要 root。
-额外参数（`-n` 试跑、`-o` 离线、`-u` 卸载…）直接附在后面。
+本地需要 `curl`（或 `wget`）、`tar`、`unzip`；缺 `unzip` 时加 `-d` 让脚本用 dnf 装。
+额外参数（`-n` 试跑、`-u` 卸载、`-d` 装依赖…）直接附在后面；`-l/--symlink` 不适用（临时目录会被清理）。
 
 **方法 B：离线整包**
 
@@ -138,6 +139,8 @@ mpv 你的视频.mkv                                      # 正常播放
 ```text
 ~/mpv-linux/
 ├── install.sh             安装/卸载脚本
+├── get.sh                 一键安装引导（curl | bash，下载 Release 整包后调用 install.sh）
+├── make-release.sh        打离线整包 dist/mpv-linux.tar.gz 并生成 sha256
 ├── config/                → 安装到 ~/.config/mpv
 │   ├── mpv.conf           Linux 版主配置（每项都有注释）
 │   ├── input.conf         快捷键 + uosc 菜单项
@@ -151,6 +154,7 @@ mpv 你的视频.mkv                                      # 正常播放
 │   ├── shaders/           ← 安装时填入 10 个着色器
 │   ├── fonts/             ← 安装时填入 uosc 图标字体
 │   └── _cache/            着色器缓存 / ICC 缓存 / watch-later
+├── licenses/              离线包附带的第三方协议全文（uosc LGPL-2.1 / thumbfast MPL-2.0 / LGPL-3.0）
 ├── LICENSE                MIT（只覆盖本仓库自己的部分）
 └── THIRD-PARTY.md         上游来源、协议、版本
 ```
@@ -195,7 +199,7 @@ mpv 版本太旧。`mpv --version` 看下，低于 0.38 建议换源或自己编
 ## 与上游的关系 / 许可
 
 - 本仓库**只含**自己写的 conf、脚本、文档：MIT（见 `LICENSE`）
-- `uosc`（LGPL-2.1）、`thumbfast`（MPL-2.0）、着色器由 `install.sh` **安装时**从上游拉取，不在本仓库内再分发
+- `uosc`（LGPL-2.1）、`thumbfast`（MPL-2.0）、10 个着色器：git 历史不含，由 `install.sh` 安装时从上游拉取；GitHub Release 离线整包会附带（原样未改，并带 `licenses/` 协议文本）
 - 上游 `mpv_PlayKit` 的自写文件为 UNLICENSED，所以这里没有直接搬运，只参考了参数组合方式
 - 细节见 `THIRD-PARTY.md`
 

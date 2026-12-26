@@ -2,7 +2,8 @@
 # =====================================================================
 #  mpv-linux installer
 #  把本仓库的 config/ 安装到 ~/.config/mpv，并从上游拉取第三方组件
-#  （uosc / thumbfast / 着色器）。第三方组件不在本仓库内再分发。
+#  （uosc / thumbfast / 着色器）。第三方组件不在本仓库 git 历史里；
+#  GitHub Release 离线整包会附带它们及 licenses/ 协议文本。
 #
 #  用法： ./install.sh [选项]
 # =====================================================================
@@ -116,21 +117,31 @@ done
 # ------------------------------ 工具函数 ------------------------------
 have() { command -v "$1" >/dev/null 2>&1; }
 
-download() {   # download <url> <dest>
-  local url="$1" dest="$2"
+download() {   # download <url> <dest> [optional]
+  local url="$1" dest="$2" optional="${3:-}"
   [[ -s "$dest" ]] && { note "已存在缓存: $(basename "$dest")"; return 0; }
-  if [[ $OFFLINE -eq 1 ]]; then err "离线模式但缺少缓存: $(basename "$dest")"; return 1; fi
+  if [[ $OFFLINE -eq 1 ]]; then
+    if [[ "$optional" == optional ]]; then warn "离线模式缺少可选缓存: $(basename "$dest")"
+    else err "离线模式但缺少缓存: $(basename "$dest")"; fi
+    return 1
+  fi
   mkdir -p "$(dirname "$dest")"
   note "下载: $url"
   if have curl; then
-    curl -fL --retry 3 --retry-delay 2 --connect-timeout 15 -o "$dest.part" "$url" \
-      && mv -f "$dest.part" "$dest" || { rm -f "$dest.part"; err "下载失败: $url"; return 1; }
+    if curl -fL --retry 3 --retry-delay 2 --connect-timeout 15 -o "$dest.part" "$url"; then
+      mv -f "$dest.part" "$dest"; return 0
+    fi
   elif have wget; then
-    wget -q --tries=3 -O "$dest.part" "$url" \
-      && mv -f "$dest.part" "$dest" || { rm -f "$dest.part"; err "下载失败: $url"; return 1; }
+    if wget -nv --tries=3 -O "$dest.part" "$url"; then
+      mv -f "$dest.part" "$dest"; return 0
+    fi
   else
     err "需要 curl 或 wget"; return 1
   fi
+  rm -f "$dest.part"
+  if [[ "$optional" == optional ]]; then warn "可选文件下载失败: $url"
+  else err "下载失败: $url"; fi
+  return 1
 }
 
 # ------------------------------ 卸载 ------------------------------
@@ -186,7 +197,7 @@ fetch_assets() {
   # --- uosc：官方 release zip + 官方默认 conf ---
   local uz="$out/uosc-$UOSC_TAG.zip" uconf="$out/uosc-$UOSC_TAG.conf"
   download "https://github.com/tomasklaen/uosc/releases/download/$UOSC_TAG/uosc.zip" "$uz" || return 1
-  download "https://github.com/tomasklaen/uosc/releases/download/$UOSC_TAG/uosc.conf" "$uconf" || true
+  download "https://github.com/tomasklaen/uosc/releases/download/$UOSC_TAG/uosc.conf" "$uconf" optional || true
 
   # --- thumbfast：单个 lua，目录名必须叫 thumbfast（uosc 按这个名字发 script-message）---
   download "https://raw.githubusercontent.com/po5/thumbfast/$THUMBFAST_SHA/thumbfast.lua" \
@@ -348,10 +359,14 @@ main() {
   if [[ $FETCH_ONLY -eq 1 ]]; then
     fetch_assets || die "部分资产下载失败"
     log "资产已缓存到 $CACHE_DIR/assets"
-    exit 0
+    exit $(( FAILED > 0 ))
   fi
 
   if [[ $INSTALL_DEPS -eq 1 ]]; then do_deps; fi
+
+  if [[ $DRY_RUN -eq 0 ]] && ! have unzip; then
+    die "需要 unzip（sudo dnf install unzip，或加 -d 自动装）"
+  fi
 
   fetch_assets || warn "部分资产下载失败，后面会跳过缺失项"
   install_config
