@@ -15,3 +15,6 @@ config/shaders/*
 !config/shaders/.gitkeep
 config/fonts/*
 !config/fonts/.gitkeep
+
+# 打包产物
+dist/

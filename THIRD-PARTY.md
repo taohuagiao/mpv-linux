@@ -1,6 +1,7 @@
 # 第三方组件与许可
 
-本仓库**不包含**下列组件，`install.sh` 在安装时按固定版本从上游拉取到你的 `~/.config/mpv`。
+本仓库的 git 历史**不包含**下列组件；`install.sh` 默认在安装时按固定版本从上游拉取到你的 `~/.config/mpv`。
+GitHub Release 的离线整包 `mpv-linux.tar.gz` 为了断网可用，会附带这些组件（原样未改）及 `licenses/` 中的协议全文。
 列出它们的来源与协议，一是致谢，二是明确二次分发的边界。
 
 | 组件 | 来源 | 协议 | 本仓库如何取用 |
@@ -18,7 +19,15 @@
 > ……未列出的文件，以最新文件内容为准，否则默认视作 **UNLICENSED**
 
 因此**不要把这个仓库里 hooke007 自写的 conf/scripts 直接复制到你自己要公开的项目里**。
-本项目的做法是：conf 自己重写，第三方资产在用户机器上按版本拉取，不进入仓库的 git 历史。
+本项目的做法是：conf 自己重写，第三方资产在用户机器上按版本拉取或仅在 Release 离线整包里附带，不进入仓库的 git 历史。
+
+## 离线整包（Release）里的第三方资产
+
+- 内容与版本固定于 `install.sh`：`UOSC_TAG`（uosc）、`THUMBFAST_SHA`（thumbfast）、`UPSTREAM_REPO@UPSTREAM_REF`（10 个着色器），打包时写入 `.cache/assets/`，安装时不再联网。
+- `licenses/uosc-LGPL-2.1.txt`：uosc 的 LGPL-2.1 协议全文（对应 `UOSC_TAG`）。uosc 源码见 https://github.com/tomasklaen/uosc 。
+- `licenses/thumbfast-MPL-2.0.txt`：thumbfast 的 MPL-2.0 协议全文（对应 `THUMBFAST_SHA`）。thumbfast 源码见 https://github.com/po5/thumbfast 。
+- 着色器的许可声明写在各 `.glsl` 文件头（如 QCOM / AMD FSR / Anime4K / FSRCNNX / nnedi3 / Adaptive_sharpen 等），按文件内声明的协议分发。
+- 离线包由仓库根的 `make-release.sh` 生成（只取 `git archive HEAD` 的内容 + `.cache/assets`），可用 `gh release create` 发布。
 
 如果你确实想再分发上游文件，正确做法是给上游发 issue 询问授权，或者直接 fork 上游仓库并保留其全部声明。
 

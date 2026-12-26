@@ -45,7 +45,31 @@ sudo dnf install -y libva-intel-driver          # Intel 老平台
 sudo dnf install -y mesa-va-drivers mesa-vulkan-drivers   # AMD
 ```
 
-### 2. 拉仓库并安装
+### 2. 安装配置
+
+**方法 A：一键命令（推荐，不用克隆仓库）**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/taohuagiao/mpv-linux/main/get.sh | bash
+# 顺带装依赖（mpv / ffmpeg / unzip / curl，会要 sudo 密码）：
+curl -fsSL https://raw.githubusercontent.com/taohuagiao/mpv-linux/main/get.sh | bash -s -- -d
+```
+
+会下载 GitHub Release 离线整包（内含 uosc / thumbfast / 10 个着色器），无需 `git clone`，不需要 root。
+额外参数（`-n` 试跑、`-o` 离线、`-u` 卸载…）直接附在后面。
+
+**方法 B：离线整包**
+
+到 [Releases](https://github.com/taohuagiao/mpv-linux/releases/latest) 下载 `mpv-linux.tar.gz`（与 `mpv-linux.tar.gz.sha256`）：
+
+```bash
+sha256sum -c mpv-linux.tar.gz.sha256
+tar -xzf mpv-linux.tar.gz && cd mpv-linux
+./install.sh --dry-run     # 先看它要做什么
+./install.sh -y -o         # -o 强制断网安装
+```
+
+**方法 C：git clone（开发 / 自定义用）**
 
 ```bash
 git clone https://github.com/taohuagiao/mpv-linux.git ~/mpv-linux
@@ -56,7 +80,7 @@ cd ~/mpv-linux
 
 `install.sh` 会：
 
-1. 从 GitHub 下载固定版本的 `uosc`（release zip）、`thumbfast`（单个 lua）、10 个着色器 → 缓存到 `.cache/`
+1. 准备第三方资产（固定版本的 `uosc` release zip、`thumbfast`、10 个着色器）：离线包/`.cache` 里已有就直接用，否则从 GitHub 下载；新增 `--fetch-only` 只下载不安装（打包用）
 2. 把 `config/` 复制到 `~/.config/mpv`
 3. 写入 `.mpv-linux-install` 标记（记录备份路径）
 4. 自检：文件齐不齐、`input.conf` 引用的着色器是否存在、mpv 版本
@@ -68,6 +92,7 @@ cd ~/mpv-linux
 | `-d`, `--deps` | 用 `dnf` 装 `mpv ffmpeg unzip curl`（要 sudo 密码） |
 | `-l`, `--symlink` | conf 用软链接指向仓库，改仓库文件即生效（开发用） |
 | `-o`, `--offline` | 不联网，用 `.cache` 里的已有资产 |
+| `--fetch-only` | 只下载/校验第三方资产到 `.cache`，不安装 |
 | `-c`, `--check` | 只跑自检，不安装（装完 mpv 后验证用） |
 | `-u`, `--uninstall` | 删除安装内容并恢复安装前的备份 |
 | `MPV_CONFIG_DIR=/tmp/x ./install.sh -y` | 装到别处（试装/多用户） |

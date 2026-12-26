@@ -43,6 +43,7 @@ INSTALL_DEPS=0
 UNINSTALL=0
 OFFLINE=0
 CHECK_ONLY=0
+FETCH_ONLY=0
 FAILED=0
 
 # ------------------------------ 输出 ------------------------------
@@ -77,6 +78,7 @@ mpv-linux $VERSION —— Linux 版 mpv-lazy 精简配置
   -n, --dry-run      只打印将要做的事，不落盘
   -d, --deps         用 dnf 安装依赖（mpv / ffmpeg / unzip / curl），需要 sudo 密码
   -o, --offline      不联网，使用 .cache 里已下载的资产
+      --fetch-only   只把第三方资产下载/校验到 .cache，不安装（打包离线版用）
   -l, --symlink      顶层 conf 用软链接指向本仓库（方便直接改仓库里的文件）
   -c, --check        只做自检（装完 mpv 后跑一遍看有没有问题）
   -u, --uninstall    卸载：删除安装内容并恢复安装前的备份
@@ -100,6 +102,7 @@ while [[ $# -gt 0 ]]; do
     -n|--dry-run)    DRY_RUN=1 ;;
     -d|--deps)       INSTALL_DEPS=1 ;;
     -o|--offline)    OFFLINE=1 ;;
+    --fetch-only)    FETCH_ONLY=1 ;;
     -l|--symlink)    SYMLINK=1 ;;
     -c|--check)      CHECK_ONLY=1 ;;
     -u|--uninstall)  UNINSTALL=1 ;;
@@ -341,6 +344,12 @@ main() {
   note "源目录:   $SCRIPT_DIR"
   note "目标目录: $CONFIG_DIR"
   note "uosc=$UOSC_TAG  upstream=$UPSTREAM_REPO@$UPSTREAM_REF"
+
+  if [[ $FETCH_ONLY -eq 1 ]]; then
+    fetch_assets || die "部分资产下载失败"
+    log "资产已缓存到 $CACHE_DIR/assets"
+    exit 0
+  fi
 
   if [[ $INSTALL_DEPS -eq 1 ]]; then do_deps; fi
 
