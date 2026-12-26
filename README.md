@@ -8,7 +8,7 @@
 
 ## 装完是什么效果
 
-- **uosc 界面**：进度条 + 缩略图预览、章节/轨道/播放列表菜单、右键菜单、模糊搜索文件、按键表（`Ctrl+i`）
+- **uosc 界面（全中文）**：进度条 + 缩略图预览、章节/轨道/播放列表菜单、右键菜单、模糊搜索文件、按键表（`Ctrl+i`）
 - **快捷键体系**：速度/音量/字幕延迟/AB 循环/均衡器/截图/着色器开关
 - **10 组着色器**：QCOM 缩放锐化（默认加载）、AMD FSR 1.0、AMD CAS、Anime4K、Ani(ArtCNN)、FSRCNNX、NNEDI3、自适应锐化
 - **画质设置**：`gpu-next` + `display-resample` 补帧同步、硬解自动、着色器缓存、HDR 直通开关（注释状态）
@@ -146,6 +146,7 @@ mpv 你的视频.mkv                                      # 正常播放
 │   ├── input.conf         快捷键 + uosc 菜单项
 │   ├── script-opts/
 │   │   ├── uosc.conf      uosc 覆盖项（其余走默认）
+│   │   ├── uosc-zh-hans-extra.json  补全 uosc 官方中文缺失的 10 条词条
 │   │   ├── thumbfast.conf
 │   │   ├── console.conf   控制台字号
 │   │   ├── stats.conf     I 键统计面板
@@ -166,6 +167,7 @@ mpv 你的视频.mkv                                      # 正常播放
 | 渲染后端 / 硬解 / HDR | `config/mpv.conf` 的「基础」「视频」段 |
 | 默认字体 | `config/mpv.conf` 的 `sub-font`（想复刻上游观感：`sudo dnf install lxgw-wenkai-mono-lite`，再填 `"LXGW WenKai Mono Lite"`） |
 | 控制栏按钮、进度条样式、配色 | `config/script-opts/uosc.conf` |
+| uosc 界面语言 | `config/script-opts/uosc.conf` 的 `languages`（默认 `zh-hans` 中文；改回英文把 `zh-hans,~~/script-opts/uosc-zh-hans-extra.json,` 去掉） |
 | 缩略图尺寸/开关 | `config/script-opts/thumbfast.conf` |
 | 着色器档位 | `config/input.conf` 里 `Ctrl+<数字>` 那十几行 |
 | 去掉默认加载的 QCOM 着色器 | `config/mpv.conf` 里注释掉 `glsl-shaders-append` |

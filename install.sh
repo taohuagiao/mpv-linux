@@ -10,7 +10,7 @@
 set -euo pipefail
 
 # ------------------------------ 常量 ------------------------------
-VERSION="1.0.0"
+VERSION="1.0.1"
 
 # 上游：版本锁定在这里，升级只改这几行
 UOSC_TAG="5.13.0"                       # https://github.com/tomasklaen/uosc
@@ -281,7 +281,8 @@ install_config() {
       run ln -sfn "$CONFIG_SRC/$rel" "$CONFIG_DIR/$rel"
     done
     run mkdir -p "$CONFIG_DIR/script-opts"
-    for rel in "$CONFIG_SRC"/script-opts/*.conf; do
+    for rel in "$CONFIG_SRC"/script-opts/*.conf "$CONFIG_SRC"/script-opts/*.json; do
+      [[ -e "$rel" ]] || continue
       run ln -sfn "$rel" "$CONFIG_DIR/script-opts/$(basename "$rel")"
     done
   else
@@ -311,6 +312,7 @@ self_check() {
   [[ -f "$c/input.conf" ]]                           || err "缺少 input.conf"
   [[ -f "$c/script-opts/uosc.conf" ]]                || err "缺少 script-opts/uosc.conf"
   [[ -f "$c/script-opts/thumbfast.conf" ]]         || err "缺少 script-opts/thumbfast.conf"
+  [[ -f "$c/script-opts/uosc-zh-hans-extra.json" ]] || err "缺少 script-opts/uosc-zh-hans-extra.json（中文词条补全）"
   [[ -f "$c/scripts/uosc/main.lua" ]]                || err "缺少 scripts/uosc/main.lua（uosc 未装好）"
   [[ -f "$c/scripts/thumbfast/main.lua" ]]           || err "缺少 scripts/thumbfast/main.lua"
   [[ -d "$c/shaders/QCOM" ]]                         || err "缺少 shaders/QCOM（默认着色器）"
