@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  打包 GitHub Release 离线整包 dist/mpv-linux.tar.gz
-#  内容：仓库已提交的全部文件 + .cache/assets（uosc / thumbfast / 着色器）
-#  用法： ./make-release.sh   （需工作区干净、已提交）
-#  发布： gh release create v$VERSION dist/mpv-linux.tar.gz dist/mpv-linux.tar.gz.sha256
+#  Build GitHub Release offline bundles:
+#    dist/mpv-linux.tar.gz     (Chinese default, zh UI/config)
+#    dist/mpv-linux-en.tar.gz  (English default, en UI/config)
+#  Content: committed repo files + listed assets in .cache/assets
+#  Usage:  ./make-release.sh   (working tree must be clean)
+#  Publish: gh release create v$VERSION dist/mpv-linux*.tar.gz*
 # =====================================================================
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 VERSION="$(sed -n 's/^VERSION="\([^"]*\)"/\1/p' install.sh | head -1)"
 UOSC_TAG="$(sed -n 's/^UOSC_TAG="\([^"]*\)".*/\1/p' install.sh | head -1)"
-OUT="dist/mpv-linux.tar.gz"
 
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "[x] 工作区有未提交改动，请先提交再打包（包内容取自 git HEAD）" >&2
   exit 1
 fi
 
-# 着色器清单直接取自 install.sh，避免两处维护
+# Shader list comes from install.sh so it is maintained in one place
 get_shader_list() {
   sed -n '/^SHADER_FILES=(/,/^)/p' install.sh | sed -n 's/^[[:space:]]*"\(.*\)"/\1/p'
 }
@@ -34,7 +35,7 @@ echo "==> 组装 mpv-linux $VERSION"
 mkdir -p "$stage/mpv-linux/.cache/assets/thumbfast"
 git archive --format=tar --prefix=mpv-linux/ HEAD | tar -x -C "$stage"
 
-# 只复制当前清单里的资产（不把 .cache 里旧的 thumb_engine / 旧版本 uosc 带进公开包）
+# Only copy assets currently listed (never stale cache such as old thumb_engine or old uosc)
 src=".cache/assets"
 dst="$stage/mpv-linux/.cache/assets"
 must_copy() {
@@ -49,11 +50,19 @@ for s in "${shader_files[@]}"; do
   must_copy "$src/shaders/$s" "$dst/shaders/$s"
 done
 
-echo "==> 压缩 $OUT"
+echo "==> 压缩 dist/mpv-linux.tar.gz (中文默认)"
 mkdir -p dist
-tar -czf "$OUT" -C "$stage" mpv-linux
+tar -czf dist/mpv-linux.tar.gz -C "$stage" mpv-linux
 ( cd dist && sha256sum mpv-linux.tar.gz > mpv-linux.tar.gz.sha256 )
 
-echo "==> 完成：$OUT ($(du -h "$OUT" | cut -f1))"
-echo "    sha256: $(cut -d' ' -f1 dist/mpv-linux.tar.gz.sha256)"
-echo "    发布： gh release create v$VERSION $OUT ${OUT}.sha256 --title \"mpv-linux $VERSION\""
+echo "==> 压缩 dist/mpv-linux-en.tar.gz (英文默认)"
+printf 'en\n' > "$stage/mpv-linux/.default-lang"
+tar -czf dist/mpv-linux-en.tar.gz -C "$stage" mpv-linux
+rm -f "$stage/mpv-linux/.default-lang"
+( cd dist && sha256sum mpv-linux-en.tar.gz > mpv-linux-en.tar.gz.sha256 )
+
+echo "==> 完成："
+for f in dist/mpv-linux.tar.gz dist/mpv-linux-en.tar.gz; do
+  echo "    $f ($(du -h "$f" | cut -f1))  sha256: $(sha256sum "$f" | cut -d' ' -f1)"
+done
+echo "    发布： gh release create v$VERSION dist/mpv-linux.tar.gz dist/mpv-linux.tar.gz.sha256 dist/mpv-linux-en.tar.gz dist/mpv-linux-en.tar.gz.sha256 --title \"mpv-linux $VERSION\""

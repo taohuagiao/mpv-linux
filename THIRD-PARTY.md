@@ -1,7 +1,7 @@
 # 第三方组件与许可
 
 本仓库的 git 历史**不包含**下列组件；`install.sh` 默认在安装时按固定版本从上游拉取到你的 `~/.config/mpv`。
-GitHub Release 的离线整包 `mpv-linux.tar.gz` 为了断网可用，会附带这些组件（原样未改）及 `licenses/` 中对应的协议全文。
+GitHub Release 的离线整包（`mpv-linux.tar.gz` 中文 / `mpv-linux-en.tar.gz` 英文）为了断网可用，会附带这些组件（原样未改）及 `licenses/` 中对应的协议全文。
 列出它们的来源与协议，一是致谢，二是明确二次分发的边界。
 
 | 组件 | 来源 | 协议 | 本仓库如何取用 |

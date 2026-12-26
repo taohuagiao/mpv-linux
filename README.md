@@ -1,14 +1,18 @@
 # mpv-linux
 
+[English](README.en.md) | **简体中文**
+
 给 Fedora（以及其他 Linux 发行版）用的 **mpv 精简配置包**，界面与操作逻辑移植自
 [hooke007/mpv_PlayKit](https://github.com/hooke007/mpv_PlayKit) 的懒人包 **mpv-lazy**，
 去掉了只能跑在 Windows 上的部分（`d3d11` 渲染后端、WinAPI 缩略图直写、DirectML/TensorRT 补帧、`.bat` 注册脚本）。
+
+提供中/英两套界面与配置：默认中文；加 `--lang en` 或安装英文整包 `mpv-linux-en.tar.gz` 即用英文版（英文文档见 [README.en.md](README.en.md)）。
 
 ![status](https://img.shields.io/badge/mpv-%E2%89%A5%200.38-blue) ![license](https://img.shields.io/badge/license-MIT-green)
 
 ## 装完是什么效果
 
-- **uosc 界面（全中文）**：进度条 + 缩略图预览、章节/轨道/播放列表菜单、右键菜单、模糊搜索文件、按键表（`Ctrl+i`）
+- **uosc 界面（全中文；英文版为全英文）**：进度条 + 缩略图预览、章节/轨道/播放列表菜单、右键菜单、模糊搜索文件、按键表（`Ctrl+i`）
 - **快捷键体系**：速度/音量/字幕延迟/AB 循环/均衡器/截图/着色器开关
 - **10 组着色器**：QCOM 缩放锐化（默认加载）、AMD FSR 1.0、AMD CAS、Anime4K、Ani(ArtCNN)、FSRCNNX、NNEDI3、自适应锐化
 - **画质设置**：`gpu-next` + `display-resample` 补帧同步、硬解自动、着色器缓存、HDR 直通开关（注释状态）
@@ -35,7 +39,7 @@ sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-rel
 sudo dnf install -y --allowerasing mpv ffmpeg
 ```
 
-`ffmpeg` 是可选：不给它，缩略图走 mpv 后端也能用；给了并改 `backend=ffmpeg` 会更快。
+`ffmpeg` 命令行工具是可选：缩略图由 `mpv` 子进程生成，不依赖它；装完整 ffmpeg 主要是保证 mpv 编解码完整以及命令行转码可用。
 
 硬解相关的驱动（按显卡选一个）：
 
@@ -51,24 +55,28 @@ sudo dnf install -y mesa-va-drivers mesa-vulkan-drivers   # AMD
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/taohuagiao/mpv-linux/main/get.sh | bash
+# 英文版：
+curl -fsSL https://raw.githubusercontent.com/taohuagiao/mpv-linux/main/get.sh | bash -s -- --lang en
 # 顺带装依赖（mpv / ffmpeg / unzip / curl，会要 sudo 密码）：
 curl -fsSL https://raw.githubusercontent.com/taohuagiao/mpv-linux/main/get.sh | bash -s -- -d
 ```
 
-会下载 GitHub Release 离线整包（内含 uosc / thumbfast / 10 个着色器），无需 `git clone`，不需要 root。
+会下载 GitHub Release 离线整包（中文版 `mpv-linux.tar.gz`；`--lang en` 时下载英文版 `mpv-linux-en.tar.gz`，内含 uosc / thumbfast / 10 个着色器），无需 `git clone`，不需要 root。
 本地需要 `curl`（或 `wget`）、`tar`、`unzip`；缺 `unzip` 时加 `-d` 让脚本用 dnf 装。
-额外参数（`-n` 试跑、`-u` 卸载、`-d` 装依赖…）直接附在后面；`-l/--symlink` 不适用（临时目录会被清理）。
+额外参数（`-n` 试跑、`-u` 卸载、`-d` 装依赖、`--lang en` 英文…）直接附在后面；`-l/--symlink` 不适用（临时目录会被清理）。
 
 **方法 B：离线整包**
 
-到 [Releases](https://github.com/taohuagiao/mpv-linux/releases/latest) 下载 `mpv-linux.tar.gz`（与 `mpv-linux.tar.gz.sha256`）：
+到 [Releases](https://github.com/taohuagiao/mpv-linux/releases/latest) 下载 `mpv-linux.tar.gz`（中文默认）或 `mpv-linux-en.tar.gz`（英文默认），以及与包同名的 `.sha256` 文件：
 
 ```bash
-sha256sum -c mpv-linux.tar.gz.sha256
-tar -xzf mpv-linux.tar.gz && cd mpv-linux
+sha256sum -c mpv-linux.tar.gz.sha256      # 英文包则用 mpv-linux-en.tar.gz.sha256
+tar -xzf mpv-linux.tar.gz && cd mpv-linux # 英文包则解压 mpv-linux-en.tar.gz
 ./install.sh --dry-run     # 先看它要做什么
 ./install.sh -y -o         # -o 强制断网安装
 ```
+
+英文整包内含 `.default-lang` 标记，直接运行 `./install.sh` 默认就是英文；仍可用 `--lang zh` 从英文包装回中文。
 
 **方法 C：git clone（开发 / 自定义用）**
 
@@ -77,6 +85,7 @@ git clone https://github.com/taohuagiao/mpv-linux.git ~/mpv-linux
 cd ~/mpv-linux
 ./install.sh --dry-run     # 先看它要做什么
 ./install.sh               # 真正安装（已存在的 ~/.config/mpv 会自动备份）
+./install.sh --lang en     # 英文版
 ```
 
 `install.sh` 会：
@@ -94,6 +103,7 @@ cd ~/mpv-linux
 | `-l`, `--symlink` | conf 用软链接指向仓库，改仓库文件即生效（开发用） |
 | `-o`, `--offline` | 不联网，用 `.cache` 里的已有资产 |
 | `--fetch-only` | 只下载/校验第三方资产到 `.cache`，不安装 |
+| `--lang <zh|en>` | 界面与配置语言（默认 `zh`；英文整包默认 `en`；也可设 `MPV_LINUX_LANG`） |
 | `-c`, `--check` | 只跑自检，不安装（装完 mpv 后验证用） |
 | `-u`, `--uninstall` | 删除安装内容并恢复安装前的备份 |
 | `MPV_CONFIG_DIR=/tmp/x ./install.sh -y` | 装到别处（试装/多用户） |
@@ -140,8 +150,8 @@ mpv 你的视频.mkv                                      # 正常播放
 ~/mpv-linux/
 ├── install.sh             安装/卸载脚本
 ├── get.sh                 一键安装引导（curl | bash，下载 Release 整包后调用 install.sh）
-├── make-release.sh        打离线整包 dist/mpv-linux.tar.gz 并生成 sha256
-├── config/                → 安装到 ~/.config/mpv
+├── make-release.sh        打离线整包 dist/mpv-linux.tar.gz（中文）与 dist/mpv-linux-en.tar.gz（英文）并生成 sha256
+├── config/                → 安装到 ~/.config/mpv（中文默认）
 │   ├── mpv.conf           Linux 版主配置（每项都有注释）
 │   ├── input.conf         快捷键 + uosc 菜单项
 │   ├── script-opts/
@@ -155,9 +165,12 @@ mpv 你的视频.mkv                                      # 正常播放
 │   ├── shaders/           ← 安装时填入 10 个着色器
 │   ├── fonts/             ← 安装时填入 uosc 图标字体
 │   └── _cache/            着色器缓存 / ICC 缓存 / watch-later
+├── lang/en/config/        英文配置覆盖层（mpv.conf / input.conf / script-opts/*）
 ├── licenses/              离线包附带的第三方协议全文（uosc LGPL-2.1 / thumbfast MPL-2.0 / LGPL-3.0）
 ├── LICENSE                MIT（只覆盖本仓库自己的部分）
-└── THIRD-PARTY.md         上游来源、协议、版本
+├── README.en.md           英文 README
+├── THIRD-PARTY.md         上游来源、协议、版本
+└── THIRD-PARTY.en.md      上游来源、协议、版本（英文）
 ```
 
 ## 自定义
@@ -167,7 +180,7 @@ mpv 你的视频.mkv                                      # 正常播放
 | 渲染后端 / 硬解 / HDR | `config/mpv.conf` 的「基础」「视频」段 |
 | 默认字体 | `config/mpv.conf` 的 `sub-font`（想复刻上游观感：`sudo dnf install lxgw-wenkai-mono-lite`，再填 `"LXGW WenKai Mono Lite"`） |
 | 控制栏按钮、进度条样式、配色 | `config/script-opts/uosc.conf` |
-| uosc 界面语言 | `config/script-opts/uosc.conf` 的 `languages`（默认 `zh-hans` 中文；改回英文把 `zh-hans,~~/script-opts/uosc-zh-hans-extra.json,` 去掉） |
+| uosc 界面语言 | `config/script-opts/uosc.conf` 的 `languages`（中文默认 `zh-hans,~~/script-opts/uosc-zh-hans-extra.json,slang,en`；英文版为 `en,slang`；或重装时用 `--lang zh|en`） |
 | 缩略图尺寸/开关 | `config/script-opts/thumbfast.conf` |
 | 着色器档位 | `config/input.conf` 里 `Ctrl+<数字>` 那十几行 |
 | 去掉默认加载的 QCOM 着色器 | `config/mpv.conf` 里注释掉 `glsl-shaders-append` |
@@ -203,7 +216,7 @@ mpv 版本太旧。`mpv --version` 看下，低于 0.38 建议换源或自己编
 - 本仓库**只含**自己写的 conf、脚本、文档：MIT（见 `LICENSE`）
 - `uosc`（LGPL-2.1）、`thumbfast`（MPL-2.0）、10 个着色器：git 历史不含，由 `install.sh` 安装时从上游拉取；GitHub Release 离线整包会附带（原样未改，并带 `licenses/` 协议文本）
 - 上游 `mpv_PlayKit` 的自写文件为 UNLICENSED，所以这里没有直接搬运，只参考了参数组合方式
-- 细节见 `THIRD-PARTY.md`
+- 细节见 `THIRD-PARTY.md`（英文：[THIRD-PARTY.en.md](THIRD-PARTY.en.md)）
 
 ## Roadmap（想做但没做）
 
